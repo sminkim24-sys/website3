@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kooralist - كأس أمم أفريقيا 2025</title>
+
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="تابع البث المباشر، نتائج وترتيب جميع مجموعات كأس أمم أفريقيا 2025. تغطية خاصة للمنتخبات العربية.">
+    <link rel="icon" type="image/jpeg" href="https://i.ibb.co/v43rwzhx/fav.jpg">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.4.12/hls.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #0b0f1a;
+            color: #f8fafc;
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #111827; }
+        ::-webkit-scrollbar-thumb { background: #374151; border-radius: 10px; }
+        
+        .match-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: rgba(30, 41, 59, 0.4);
+            border: 1px solid rgba(51, 65, 85, 0.5);
+        }
+        .match-card:hover {
+            background: rgba(30, 41, 59, 0.8);
+            border-color: #10b981;
+            transform: translateY(-2px);
+        }
+
+        .video-wrapper {
+            position: relative;
+            padding-bottom: 56.25%;
+            height: 0;
+            background: #000;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        .video-wrapper video, .video-wrapper .placeholder {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+        }
+
+        .tab-active {
+            background: #10b981 !important;
+            color: white !important;
+            box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.2);
+        }
+
+        .group-btn {
+            transition: all 0.2s;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .standing-row:nth-child(even) { background: rgba(255,255,255,0.01); }
+        
+        .pulse-live {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .5; }
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-20">
+
+    <!-- Watch Page Overlay -->
+    <div id="watch-page" class="hidden fixed inset-0 bg-[#0b0f1a] z-[100] overflow-y-auto">
+        <nav class="sticky top-0 bg-[#0b0f1a]/90 backdrop-blur-xl border-b border-white/5 z-10">
+            <div class="container mx-auto px-4 h-16 flex items-center justify-between">
+                <button onclick="closeWatchPage()" class="flex items-center gap-2 text-slate-400 hover:text-white transition-colors font-bold">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                    العودة للمباريات
+                </button>
+                <div id="watch-nav-title" class="flex items-center gap-3 font-black text-sm text-emerald-500 uppercase tracking-widest"></div>
+                <div class="w-10"></div>
+            </div>
+        </nav>
+
+        <div class="container mx-auto px-4 py-8 max-w-6xl">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="video-wrapper border border-white/10" id="video-container">
+                        <div id="player-area" class="placeholder flex flex-col items-center justify-center bg-slate-900">
+                            <div class="text-center space-y-4">
+                                <div class="w-16 h-16 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-4 hidden" id="stream-loader"></div>
+                                <button onclick="loadStream()" class="bg-emerald-500 hover:bg-emerald-600 px-10 py-4 rounded-2xl font-black transition-all transform hover:scale-105 shadow-2xl text-white text-lg">🎬 تشغيل البث المباشر</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-900/50 rounded-3xl p-8 border border-white/5">
+                        <div id="watch-score-display" class="flex items-center justify-between mb-10">
+                            <div class="flex flex-col items-center gap-4 flex-1">
+                                <img id="w-home-logo" src="" class="w-20 h-20 object-contain drop-shadow-2xl">
+                                <span id="w-home-name" class="font-black text-center text-sm md:text-xl"></span>
+                            </div>
+                            <div class="flex flex-col items-center gap-2 px-6">
+                                <div class="text-5xl md:text-7xl font-black tracking-tighter text-white" id="w-score">0 - 0</div>
+                                <div id="w-status" class="px-4 py-1 rounded-full text-[10px] font-black tracking-widest uppercase">LIVE</div>
+                            </div>
+                            <div class="flex flex-col items-center gap-4 flex-1">
+                                <img id="w-away-logo" src="" class="w-20 h-20 object-contain drop-shadow-2xl">
+                                <span id="w-away-name" class="font-black text-center text-sm md:text-xl"></span>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-4" id="stats-mini"></div>
+                    </div>
+                </div>
+
+                <div class="space-y-6">
+                    <div class="bg-slate-900/50 rounded-3xl border border-white/5 p-6 h-full">
+                        <h3 class="font-black mb-6 flex items-center gap-2 text-emerald-500 uppercase text-sm tracking-widest">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                            أحداث المباراة
+                        </h3>
+                        <div id="match-events" class="space-y-6 text-sm">
+                            <p class="text-slate-500 italic text-center py-10">في انتظار انطلاق المباراة...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div id="main-page" class="container mx-auto px-4 py-10 max-w-4xl">
+        <header class="text-center mb-12">
+            <h1 class="text-7xl font-black tracking-tighter mb-4 bg-clip-text text-transparent bg-gradient-to-b from-white to-slate-600 uppercase tracking-widest">KOORALIST</h1>
+            <p class="text-emerald-500 font-bold text-sm tracking-[0.3em] uppercase">Africa Cup of Nations 2025</p>
+        </header>
+
+        <!-- AFCON Groups Switcher -->
+        <div class="mb-8">
+            <div class="flex flex-wrap gap-2 justify-center mb-6">
+                <button onclick="switchGroup('A')" id="btn-group-A" class="group-btn tab-active px-6 py-3 rounded-xl font-black text-sm">المجموعة A</button>
+                <button onclick="switchGroup('B')" id="btn-group-B" class="group-btn px-6 py-3 rounded-xl font-black text-sm">المجموعة B</button>
+                <button onclick="switchGroup('C')" id="btn-group-C" class="group-btn px-6 py-3 rounded-xl font-black text-sm">المجموعة C</button>
+                <button onclick="switchGroup('D')" id="btn-group-D" class="group-btn px-6 py-3 rounded-xl font-black text-sm">المجموعة D</button>
+                <button onclick="switchGroup('E')" id="btn-group-E" class="group-btn px-6 py-3 rounded-xl font-black text-sm">المجموعة E</button>
+                <button onclick="switchGroup('F')" id="btn-group-F" class="group-btn px-6 py-3 rounded-xl font-black text-sm">المجموعة F</button>
+            </div>
+
+            <div class="bg-slate-900/50 rounded-[2.5rem] border border-white/5 overflow-hidden shadow-2xl">
+                <div class="p-6 border-b border-white/5 flex items-center justify-between bg-emerald-500/5">
+                    <h2 class="font-black text-lg flex items-center gap-3 text-emerald-400" id="current-group-label">
+                        جدول ترتيب المجموعة A
+                    </h2>
+                    <span class="text-[10px] font-black bg-white/10 px-3 py-1 rounded-full text-slate-400 uppercase">Live Update</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-right">
+                        <thead class="bg-white/5 text-slate-400 text-[10px] uppercase tracking-widest">
+                            <tr>
+                                <th class="px-6 py-4 font-black text-center">#</th>
+                                <th class="px-6 py-4 font-black">المنتخب</th>
+                                <th class="px-4 py-4 font-black text-center">لعب</th>
+                                <th class="px-4 py-4 font-black text-center">فوز</th>
+                                <th class="px-4 py-4 font-black text-center">نقاط</th>
+                            </tr>
+                        </thead>
+                        <tbody id="standings-table-body">
+                            <tr><td colspan="5" class="py-12 text-center text-slate-500 animate-pulse font-bold">جاري تحميل البيانات...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Major Teams Shortcuts -->
+        <div class="mb-12">
+            <h3 class="font-black text-xs text-slate-500 uppercase tracking-widest mb-4 px-2">مباريات المنتخبات المفضلة</h3>
+            <div class="grid grid-cols-3 md:grid-cols-6 gap-3">
+                <button onclick="fetchTeamMatches(1435, 'المغرب')" class="bg-slate-900/50 border border-white/5 p-4 rounded-2xl flex flex-col items-center gap-2 hover:border-emerald-500/40 transition-all">
+                    <img src="https://media.api-sports.io/football/teams/1435.png" class="w-8 h-8 object-contain">
+                    <span class="text-[10px] font-black">المغرب</span>
+                </button>
+                <button onclick="fetchTeamMatches(215, 'مصر')" class="bg-slate-900/50 border border-white/5 p-4 rounded-2xl flex flex-col items-center gap-2 hover:border-emerald-500/40 transition-all">
+                    <img src="https://media.api-sports.io/football/teams/215.png" class="w-8 h-8 object-contain">
+                    <span class="text-[10px] font-black">مصر</span>
+                </button>
+                <button onclick="fetchTeamMatches(1528, 'الجزائر')" class="bg-slate-900/50 border border-white/5 p-4 rounded-2xl flex flex-col items-center gap-2 hover:border-emerald-500/40 transition-all">
+                    <img src="https://media.api-sports.io/football/teams/1528.png" class="w-8 h-8 object-contain">
+                    <span class="text-[10px] font-black">الجزائر</span>
+                </button>
+                <button onclick="fetchTeamMatches(1455, 'تونس')" class="bg-slate-900/50 border border-white/5 p-4 rounded-2xl flex flex-col items-center gap-2 hover:border-emerald-500/40 transition-all">
+                    <img src="https://media.api-sports.io/football/teams/1455.png" class="w-8 h-8 object-contain">
+                    <span class="text-[10px] font-black">تونس</span>
+                </button>
+                <button onclick="fetchTeamMatches(1460, 'السنغال')" class="bg-slate-900/50 border border-white/5 p-4 rounded-2xl flex flex-col items-center gap-2 hover:border-emerald-500/40 transition-all">
+                    <img src="https://media.api-sports.io/football/teams/1460.png" class="w-8 h-8 object-contain">
+                    <span class="text-[10px] font-black">السنغال</span>
+                </button>
+                <button onclick="fetchTeamMatches(1445, 'نيجيريا')" class="bg-slate-900/50 border border-white/5 p-4 rounded-2xl flex flex-col items-center gap-2 hover:border-emerald-500/40 transition-all">
+                    <img src="https://media.api-sports.io/football/teams/1445.png" class="w-8 h-8 object-contain">
+                    <span class="text-[10px] font-black">نيجيريا</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Date Filters -->
+        <div class="bg-slate-900/40 p-3 rounded-[2rem] border border-white/5 mb-10 flex gap-2">
+            <button onclick="changeDate(-1)" class="flex-1 bg-white/5 py-3 rounded-xl font-bold hover:bg-white/10 transition-all text-xs">الأمس</button>
+            <input type="date" id="date-picker" class="flex-[2] bg-slate-950 border-0 rounded-xl py-3 text-center font-black outline-none ring-1 ring-white/10 focus:ring-emerald-500 text-emerald-500 text-sm">
+            <button onclick="changeDate(1)" class="flex-1 bg-white/5 py-3 rounded-xl font-bold hover:bg-white/10 transition-all text-xs">الغد</button>
+        </div>
+
+        <div id="dynamic-section-title" class="hidden mb-6">
+             <div class="inline-flex items-center gap-3 px-4 py-2 bg-emerald-500/10 border-r-4 border-emerald-500 rounded-l-lg">
+                <span id="dynamic-title-text" class="font-black text-emerald-400 text-sm uppercase"></span>
+                <button onclick="resetMatches()" class="text-slate-500 hover:text-white"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg></button>
+             </div>
+        </div>
+
+        <div id="matches-container" class="space-y-12"></div>
+    </div>
+
+    <script>
+        const API_KEY = '1dfef3147af4ec823144d2bdb818ed4a';
+        const API_HOST = 'v3.football.api-sports.io';
+        const AFCON_LEAGUE_ID = 6;
+        const STREAM_URL = 'http://iptv.am000.tv:8000/live/add17/add17/16.ts';
+
+        let matches = [];
+        let currentGroup = 'A';
+
+        async function apiRequest(endpoint) {
+            try {
+                const response = await fetch(`https://${API_HOST}/${endpoint}`, {
+                    headers: { 'x-rapidapi-key': API_KEY, 'x-rapidapi-host': API_HOST }
+                });
+                return await response.json();
+            } catch (e) { return null; }
+        }
+
+        async function fetchStandings() {
+            const container = document.getElementById('standings-table-body');
+            const data = await apiRequest(`standings?league=${AFCON_LEAGUE_ID}&season=2024`);
+            
+            if (data?.response?.[0]?.league?.standings) {
+                const allStandings = data.response[0].league.standings;
+                // خرائط المجموعات: A=0, B=1, C=2...
+                const groupIdx = currentGroup.charCodeAt(0) - 65;
+                const groupData = allStandings[groupIdx] || allStandings[0];
+
+                container.innerHTML = groupData.map(team => `
+                    <tr class="standing-row border-b border-white/5 hover:bg-white/[0.02] transition-colors">
+                        <td class="px-6 py-5 text-center font-bold text-slate-500">${team.rank}</td>
+                        <td class="px-6 py-5">
+                            <div class="flex items-center gap-3">
+                                <img src="${team.team.logo}" class="w-6 h-6 object-contain">
+                                <span class="font-bold text-sm">${team.team.name}</span>
+                            </div>
+                        </td>
+                        <td class="px-4 py-5 text-center font-bold">${team.all.played}</td>
+                        <td class="px-4 py-5 text-center text-emerald-500 font-bold">${team.all.win}</td>
+                        <td class="px-4 py-5 text-center font-black text-emerald-400">${team.points}</td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        function switchGroup(letter) {
+            currentGroup = letter;
+            document.querySelectorAll('.group-btn').forEach(b => b.classList.remove('tab-active'));
+            document.getElementById(`btn-group-${letter}`).classList.add('tab-active');
+            document.getElementById('current-group-label').innerText = `جدول ترتيب المجموعة ${letter}`;
+            fetchStandings();
+        }
+
+        async function fetchTeamMatches(id, name) {
+            const container = document.getElementById('matches-container');
+            const titleBox = document.getElementById('dynamic-section-title');
+            titleBox.classList.remove('hidden');
+            document.getElementById('dynamic-title-text').innerText = `مباريات ${name}`;
+            
+            container.innerHTML = '<div class="text-center py-20 text-slate-500 animate-pulse font-bold">جاري جلب مباريات المنتخب...</div>';
+            
+            const data = await apiRequest(`fixtures?team=${id}&season=2024&next=10`);
+            const last = await apiRequest(`fixtures?team=${id}&season=2024&last=5`);
+            
+            matches = [...(last?.response || []), ...(data?.response || [])];
+            renderMatches(true);
+        }
+
+        async function fetchMatches(date) {
+            document.getElementById('dynamic-section-title').classList.add('hidden');
+            const container = document.getElementById('matches-container');
+            container.innerHTML = '<div class="text-center py-20 text-slate-500 animate-pulse font-bold">جاري تحديث قائمة المباريات...</div>';
+            
+            const data = await apiRequest(`fixtures?date=${date}`);
+            matches = data?.response || [];
+            renderMatches();
+        }
+
+        function renderMatches(isTeamSearch = false) {
+            const container = document.getElementById('matches-container');
+            if (matches.length === 0) {
+                container.innerHTML = '<div class="text-center py-20 text-slate-600 font-bold">لا توجد مباريات متاحة</div>';
+                return;
+            }
+
+            const groups = matches.reduce((acc, m) => {
+                const key = isTeamSearch ? m.league.name : m.league.id;
+                acc[key] = acc[key] || { info: m.league, matches: [] };
+                acc[key].matches.push(m);
+                return acc;
+            }, {});
+
+            container.innerHTML = Object.values(groups).map(group => `
+                <div class="mb-10">
+                    <div class="flex items-center gap-3 mb-6 px-3 border-r-4 border-emerald-500">
+                        <img src="${group.info.logo}" class="w-6 h-6 object-contain">
+                        <h2 class="font-black text-slate-200 text-sm tracking-widest uppercase">${group.info.name}</h2>
+                    </div>
+                    <div class="grid gap-4">
+                        ${group.matches.map(m => generateMatchHTML(m)).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function generateMatchHTML(m) {
+            const isLive = m.fixture.status.short !== 'NS' && m.fixture.status.short !== 'FT';
+            const scoreStr = m.fixture.status.short === 'NS' ? formatTime(m.fixture.date) : `${m.goals.home} - ${m.goals.away}`;
+            
+            return `
+                <div onclick="openWatchPage(${m.fixture.id})" class="match-card rounded-[2rem] p-6 flex items-center justify-between cursor-pointer">
+                    <div class="flex items-center gap-4 w-1/3 justify-end text-right">
+                        <span class="font-bold text-xs md:text-sm">${m.teams.home.name}</span>
+                        <img src="${m.teams.home.logo}" class="w-10 h-10 object-contain bg-white/5 p-1 rounded-full">
+                    </div>
+                    <div class="flex flex-col items-center w-1/3">
+                        <span class="font-black text-2xl md:text-4xl ${isLive ? 'text-emerald-500' : 'text-white'}">${scoreStr}</span>
+                        <div class="flex items-center gap-2 mt-1">
+                            ${isLive ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>' : ''}
+                            <span class="text-[9px] text-slate-500 font-black uppercase tracking-[0.2em]">${m.fixture.status.elapsed ? m.fixture.status.elapsed + "'" : m.fixture.status.short}</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4 w-1/3">
+                        <img src="${m.teams.away.logo}" class="w-10 h-10 object-contain bg-white/5 p-1 rounded-full">
+                        <span class="font-bold text-xs md:text-sm">${m.teams.away.name}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function openWatchPage(id) {
+            const m = matches.find(match => match.fixture.id === id);
+            if(!m) return;
+
+            document.getElementById('watch-nav-title').innerHTML = `<img src="${m.league.logo}" class="w-5 h-5"> ${m.league.name}`;
+            document.getElementById('w-home-logo').src = m.teams.home.logo;
+            document.getElementById('w-away-logo').src = m.teams.away.logo;
+            document.getElementById('w-home-name').innerText = m.teams.home.name;
+            document.getElementById('w-away-name').innerText = m.teams.away.name;
+            document.getElementById('w-score').innerText = (m.goals.home ?? 0) + ' - ' + (m.goals.away ?? 0);
+            
+            const statusDiv = document.getElementById('w-status');
+            const isLive = (m.fixture.status.short !== 'NS' && m.fixture.status.short !== 'FT');
+            statusDiv.innerText = m.fixture.status.long;
+            statusDiv.className = isLive ? "px-4 py-1 rounded-full text-red-500 bg-red-500/10 pulse-live font-black" : "px-4 py-1 rounded-full text-slate-500 bg-white/5 font-black";
+
+            document.getElementById('watch-page').classList.remove('hidden');
+            document.getElementById('main-page').classList.add('hidden');
+            
+            loadMatchExtras(id);
+        }
+
+        async function loadMatchExtras(fixtureId) {
+            const events = await apiRequest(`fixtures/events?fixture=${fixtureId}`);
+            const container = document.getElementById('match-events');
+            
+            if (events?.response?.length > 0) {
+                container.innerHTML = events.response.slice(-10).reverse().map(e => `
+                    <div class="flex gap-4 items-start border-r-2 border-emerald-500/30 pr-4 relative">
+                        <span class="font-black text-emerald-500 text-xs">${e.time.elapsed}'</span>
+                        <div class="flex-1">
+                            <div class="font-bold text-white text-xs">${e.player.name}</div>
+                            <div class="text-[9px] text-slate-500 font-bold uppercase tracking-wider">${e.type} - ${e.team.name}</div>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                container.innerHTML = '<p class="text-slate-600 italic text-center text-xs">لا توجد أحداث مسجلة حالياً</p>';
+            }
+        }
+
+        function loadStream() {
+            document.getElementById('stream-loader').classList.remove('hidden');
+            const playerArea = document.getElementById('player-area');
+            playerArea.innerHTML = `<video id="video-player" controls autoplay class="w-full h-full bg-black"></video>`;
+            const video = document.getElementById('video-player');
+            
+            if (Hls.isSupported()) {
+                const hls = new Hls();
+                hls.loadSource(STREAM_URL);
+                hls.attachMedia(video);
+                hls.on(Hls.Events.MANIFEST_PARSED, () => video.play());
+            } else {
+                video.src = STREAM_URL;
+                video.play();
+            }
+        }
+
+        function closeWatchPage() {
+            const video = document.getElementById('video-player');
+            if (video) video.pause();
+            document.getElementById('watch-page').classList.add('hidden');
+            document.getElementById('main-page').classList.remove('hidden');
+        }
+
+        function resetMatches() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('date-picker').value = today;
+            fetchMatches(today);
+        }
+
+        function changeDate(days) {
+            const d = new Date(document.getElementById('date-picker').value);
+            d.setDate(d.getDate() + days);
+            const newDate = d.toISOString().split('T')[0];
+            document.getElementById('date-picker').value = newDate;
+            fetchMatches(newDate);
+        }
+
+        function formatTime(dateStr) {
+            return new Date(dateStr).toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit', hour12:false});
+        }
+
+        window.onload = () => {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('date-picker').value = today;
+            fetchMatches(today);
+            fetchStandings();
+            document.getElementById('date-picker').onchange = (e) => fetchMatches(e.target.value);
+        };
+    </script>
+</body>
+</html>
